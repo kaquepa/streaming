@@ -1,0 +1,8 @@
+name: CI / CD Pipeline de dados 
+on: workflow_dispatch
+jobs: 
+    teste: 
+        run
+runs-on: [self-hosted runner]
+    jobs: 
+    pass 

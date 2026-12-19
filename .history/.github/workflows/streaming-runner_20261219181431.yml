@@ -1,0 +1,12 @@
+name: CI / CD Pipeline de dados 
+on: 
+    push: 
+        branches: [dev]
+jobs: 
+    teste: 
+        runs-on: self-hosted
+        steps:
+            - run: echo "Olá, estou a correr no meu runner"
+            - run: whoami && uname -a
+
+ 

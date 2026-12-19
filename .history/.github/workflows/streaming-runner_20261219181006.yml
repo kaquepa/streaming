@@ -1,0 +1,10 @@
+name: CI / CD Pipeline de dados 
+on: workflow_dispatch
+jobs: 
+    teste: 
+        runs-on: self-hosted
+        steps:
+            - run: echo "Olá, estou a correr no meu runner"
+            - run: whoami && uname -a
+
+ 
