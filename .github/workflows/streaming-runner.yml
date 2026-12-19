@@ -8,6 +8,6 @@ jobs:
   teste:
     runs-on: self-hosted
     steps:
-      - run: echo "Olá, estou a correr no meu runner usando self hosted runner"
+      - run: echo "Olá, estou a correr no meu runner usando self hosted runner, usando o dev account"
       - run: whoami && uname -a
 
