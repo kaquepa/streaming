@@ -10,7 +10,6 @@ jobs:
       - name: runner os
         run: echo "🐧 This job is now running on a ${{ runner.os }} server hosted by self-hosted runner!"
 
-
   job2:
     name: job2 (Sucesso)
     needs: job1
@@ -34,12 +33,13 @@ jobs:
   job4:
     name: job4
     needs: [job2, job3]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository code
         run: echo "💡 The ${{ github.repository }} repository has been cloned to the runner."
-      - name: Passo 1 (Tenta correr algo)
+      - name: Passo 1 (Força erro para testar)
         run: exit 1
-      - name: Passo 2 (Só corre se o Passo 1 funcionou)
-        if: ${{failure()}}
-        run: echo "Isto VAI aparecer porque apanhou o erro do Passo 1!"        
+      - name: Passo 2 (Apanha o erro do Passo 1)
+        if: ${{ failure() }}
+        run: echo "Isto VAI aparecer porque apanhou o erro do Passo 1!"
