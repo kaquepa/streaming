@@ -1,0 +1,6 @@
+name: CI / CD Pipeline de dados 
+on: 
+    [push , pull_request]
+
+    jobs: 
+    pass 
