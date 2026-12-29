@@ -1,4 +1,4 @@
-name: CI / CD Pipeline de dados
+name: CI-CD Pipeline de dados
 on:
   push:
     branches: [dev]
