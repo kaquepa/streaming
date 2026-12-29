@@ -41,5 +41,5 @@ jobs:
       - name: Passo 1 (Tenta correr algo)
         run: exit 1
       - name: Passo 2 (Só corre se o Passo 1 funcionou)
-      if: ${{failure()}}
-      run: echo "Isto VAI aparecer porque apanhou o erro do Passo 1!"        
+        if: ${{failure()}}
+        run: echo "Isto VAI aparecer porque apanhou o erro do Passo 1!"        
