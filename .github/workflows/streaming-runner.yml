@@ -1,11 +1,8 @@
 name: streaming-data-pipeline
-on: 
-  push
-  #schedule:
-  # Corre a cada 5 minutos
-  #  - cron: '*/5 * * * *'
-  #workflow_dispatch:
-
+on: push
+  # schedule:
+  #   - cron: '*/5 * * * *'
+  # workflow_dispatch:
 
 jobs:
   # FASE 1: Extração e Carga (Extract & Load)
@@ -14,9 +11,13 @@ jobs:
     runs-on: self-hosted
     steps:
       - name: Descarregar código do repositório
-        uses: actions/checkout@v5.0.0
-      - name: install python
-        run: apt-get install python3.12  
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
       - name: Criar ficheiro de dados de teste
         run: |
           mkdir -p data
@@ -38,7 +39,7 @@ jobs:
               writer.writerow(["id_venda", "data", "cidade", "produto", "quantidade", "preco_unitario"])
               
               base_date = datetime.now()
-              for i in range(1, 51): # Gera 50 vendas
+              for i in range(1, 51):
                   prod, preco = random.choice(produtos)
                   cidade = random.choice(cidades)
                   qtd = random.randint(1, 5)
@@ -48,18 +49,17 @@ jobs:
           print("✅ 50 registos de vendas gerados com sucesso!")
           EOF
 
-      - name: Configurar Python
-        uses: actions/setup-python@v5
+      - name: Guardar ficheiro como Artifact
+        uses: actions/upload-artifact@v4
         with:
-          python-version: '3.13'
+          name: my-artifact
+          path: data/vendas_brutas.csv
+          if-no-files-found: warn
+          retention-days: 15
+          compression-level: 3
+          overwrite: true
 
-      - name: Instalar dependências
-        run:  echo "pip install -r requirements.txt"
-
-      - name: Executar ingestão de dados (API / Base de Dados)
-        run: echo "python scripts/extract_data.py"
-
-  # FASE 2: Transformação e Qualidade 
+  # FASE 2: Transformação e Qualidade (IF Sucesso)
   transform_and_validate:
     name: 2. Transformar e Validar Dados
     needs: extract_load
@@ -67,33 +67,26 @@ jobs:
     runs-on: self-hosted
     steps:
       - name: Descarregar código do repositório
-        uses: actions/checkout@v5.0.0
+        uses: actions/checkout@v4
 
-      - name: Transformar dados (limpeza e agregação)
-        run: echo "python scripts/transform_data.py"
+      - name: Obter Artifact da Fase 1
+        uses: actions/download-artifact@v4
+        with:
+          name: my-artifact
+          path: data
 
-      - name: Testes de qualidade dos dados (Data Quality)
-        run: echo "python scripts/validate_data.py"
+      - name: Verificar e ler dados recebidos
+        run: |
+          echo "Ficheiros na pasta data:"
+          ls -la data
+          head -n 5 data/vendas_brutas.csv
 
-  # FASE 3 (ELSE): Alerta de Falha (corre se a Fase 1 falhar)
-  alert_failure: 
+  # FASE 3: Alerta de Falha (ELSE Falha)
+  alert_failure:
     name: 3. Notificar Falha no Pipeline
     needs: extract_load
     if: ${{ needs.extract_load.result == 'failure' }}
     runs-on: ubuntu-latest
     steps:
       - name: Enviar alerta para Slack / Discord / Teams
-        run: echo " send notification into Discord/teams"
-
-   upload_data:
-     name: 4. upload data 
-     uses: actions/upload-artifact@v7
-     with:
-       name: my-artifact
-       path: data/vendas_brutas.csv
-       if-no-files-found: warn
-       retention-days: 15
-       compression-level: 3
-       overwrite: true
-       archive: false
-  
+        run: echo "🚨 Falha no pipeline! A enviar notificação para Discord/Teams..."
