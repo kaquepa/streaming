@@ -14,7 +14,7 @@ jobs:
     runs-on: self-hosted
     steps:
       - name: Descarregar código do repositório
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5.0.0
 
       - name: Configurar Python
         uses: actions/setup-python@v5
@@ -35,7 +35,7 @@ jobs:
     runs-on: self-hosted
     steps:
       - name: Descarregar código do repositório
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5.0.0
 
       - name: Transformar dados (limpeza e agregação)
         run: echo "python scripts/transform_data.py"
