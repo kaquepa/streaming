@@ -9,6 +9,9 @@ on:
   # workflow_dispatch:
 env:
   NODE_OPTIONS: "--no-deprecation"
+  ENV_TYPE: DEV
+  APP_USER: Graciano
+  PORT: 80
 
 jobs:
   # FASE 1: Extração e Carga (Extract & Load)
@@ -86,6 +89,7 @@ jobs:
           echo "Ficheiros na pasta data:"
           ls -la data
           head -n 5 data/vendas_brutas.csv
+          echo " ENV_TYPE:$ENV_TYPE, APP_USER: $APP_USER "
 
   # FASE 3: Alerta de Falha (ELSE Falha)
   alert_failure:
