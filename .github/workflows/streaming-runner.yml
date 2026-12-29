@@ -92,6 +92,7 @@ jobs:
           ls -la data
           head -n 5 data/vendas_brutas.csv
           echo " ENV_TYPE:$ENV_TYPE, APP_USER: $APP_USER "
+          echo "ACCESS_TOKEN: $ACCESS_TOKEN"
 
   # FASE 3: Alerta de Falha (ELSE Falha)
   alert_failure:
