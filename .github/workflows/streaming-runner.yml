@@ -5,35 +5,37 @@ jobs:
     name: job1
     runs-on: self-hosted
     steps:
-      # 1st step
       - name: single command in job 1
         run: echo "🎉 The job was automatically triggered"
-      # 2nd step
       - name: runner os
         run: echo "🐧 This job is now running on a ${{ runner.os }} server hosted by self-hosted runner!"
 
+  # Equivale ao "IF" (corre se o job1 tiver sucesso)
   job2:
-    name: job2
-    runs-on: self-hosted
-    steps: 
-      - name: workflow
-        run: echo "🖥️ The workflow is now ready to test your code on the runner."
-  job3:
-    name: job3
+    name: job2 (Sucesso)
     needs: job1
+    if: ${{ needs.job1.result == 'success' }}
+    runs-on: self-hosted
+    steps:
+      - name: workflow
+        run: echo "🖥️ O job1 funcionou! Pronto para testar o código."
+
+  # Equivale ao "ELSE" (corre se o job1 falhar)
+  job3:
+    name: job3 (Falha)
+    needs: job1
+    if: ${{ needs.job1.result == 'failure' }}
     runs-on: ubuntu-latest
     steps:
-      - name: run multiple commands
-        run: |
-            echo "The first command to run"
-            echo "The second command to run"
-            ls -la
+      - name: The job failed
+        run: echo "❌ O job1 falhou! A executar plano B..."
 
+  # Corre no final, independentemente de qual caminho (job2 ou job3) foi escolhido
   job4:
     name: job4
-    needs: [job1, job2, job3]
+    needs: [job2, job3]
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository code
         run: echo "💡 The ${{ github.repository }} repository has been cloned to the runner."
-     
