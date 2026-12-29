@@ -1,13 +1,20 @@
-name: CI / CD Pipeline de dados
-on:
-  push:
-    branches: [dev]
-  pull_request:
-    branches: [main]
+name: streaming-runner
+on: push
 jobs:
-  teste:
+  job1:
+    name: job1
     runs-on: self-hosted
     steps:
-      - run: echo "Olá, estou a correr no meu runner usando self hosted runner, usando o dev account"
-      - run: whoami && uname -a
+      # 1st step
+      - name: single command in job 1
+        run: echo "🎉 The job was automatically triggered"
+      # 2nd step
+      - name: runner os
+        run: echo "🐧 This job is now running on a ${{ runner.os }} server hosted by self-hosted runner!"
 
+  job2:
+    name: job2
+    runs-on: self-hosted
+    steps:
+      - name: workflow
+        run: echo "🖥️ The workflow is now ready to test your code on the runner."
