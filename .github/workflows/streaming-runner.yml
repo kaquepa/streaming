@@ -19,4 +19,14 @@ jobs:
     steps: 
       - name: workflow
         run: echo "🖥️ The workflow is now ready to test your code on the runner."
+  job3:
+    name: job3
+    needs: job1
+    runs-on: ubuntu-latest
+    steps:
+      - name: run multiple commands
+        run: |
+            echo "The first command to run"
+            echo "The second command to run"
+            ls -la
      
