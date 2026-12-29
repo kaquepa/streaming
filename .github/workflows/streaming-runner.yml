@@ -42,13 +42,12 @@ jobs:
         run: echo "python scripts/validate_data.py"
 
   # FASE 3 (ELSE): Alerta de Falha (corre se a Fase 1 falhar)
-  alert_failure:
+  alert_failure: 
     name: 3. Notificar Falha no Pipeline
     needs: extract_load
     if: ${{ needs.extract_load.result == 'failure' }}
     runs-on: ubuntu-latest
     steps:
       - name: Enviar alerta para Slack / Discord / Teams
-        run: | echo " 
-          curl -X POST -H 'Content-type: application/json' \
-          --data '{"text":"Falha crítica na extração do pipeline: ${{ github.workflow }} (Execução #${{ github.run_number }})"}'"
+        run: |
+          curl -X POST -H 'Content-type: application/json'
