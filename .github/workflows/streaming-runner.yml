@@ -49,5 +49,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Enviar alerta para Slack / Discord / Teams
-        run: |
-          curl -X POST -H 'Content-type: application/json'
+        run: echo " send notification into Discord/teams"
