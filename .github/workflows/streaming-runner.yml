@@ -1,35 +1,54 @@
-name: streaming-runner
+name: streaming-data-pipeline
 on:
-  # push:
   schedule:
+    # Corre a cada 5 minutos
     - cron: '*/5 * * * *'
   workflow_dispatch:
 
 jobs:
-  job1:
-    name: job1
+  # FASE 1: Extração e Carga (Extract & Load)
+  extract_load:
+    name: 1. Extrair e Carregar Dados
     runs-on: self-hosted
     steps:
-      - name: single command in job 1
-        run: echo "🎉 The job was automatically triggered"
-      - name: runner os
-        run: echo "🐧 This job is now running on a ${{ runner.os }} server hosted by self-hosted runner!"
+      - name: Descarregar código do repositório
+        uses: actions/checkout@v4
 
-  job2:
-    name: job2 (Sucesso)
-    needs: job1
-    if: ${{ needs.job1.result == 'success' }}
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      - name: Executar ingestão de dados (API / Base de Dados)
+        run: echo "python scripts/extract_data.py"
+
+  # FASE 2: Transformação e Qualidade 
+  transform_and_validate:
+    name: 2. Transformar e Validar Dados
+    needs: extract_load
+    if: ${{ needs.extract_load.result == 'success' }}
     runs-on: self-hosted
     steps:
-      - name: workflow
-        run: echo "🖥️ O job1 funcionou! Pronto para testar o código."
+      - name: Descarregar código do repositório
+        uses: actions/checkout@v4
 
-  # Equivale ao "ELSE" (corre se o job1 falhar)
-  job3:
-    name: job3 (Falha)
-    needs: job1
-    if: ${{ needs.job1.result == 'failure' }}
+      - name: Transformar dados (limpeza e agregação)
+        run: echo "python scripts/transform_data.py"
+
+      - name: Testes de qualidade dos dados (Data Quality)
+        run: echo "python scripts/validate_data.py"
+
+  # FASE 3 (ELSE): Alerta de Falha (corre se a Fase 1 falhar)
+  alert_failure:
+    name: 3. Notificar Falha no Pipeline
+    needs: extract_load
+    if: ${{ needs.extract_load.result == 'failure' }}
     runs-on: ubuntu-latest
     steps:
-      - name: The job failed
-        run: echo "O job1 falhou! A executar plano B..."
+      - name: Enviar alerta para Slack / Discord / Teams
+        run: | echo " 
+          curl -X POST -H 'Content-type: application/json' \
+          --data '{"text":"Falha crítica na extração do pipeline: ${{ github.workflow }} (Execução #${{ github.run_number }})"}'"
