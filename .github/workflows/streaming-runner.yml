@@ -20,7 +20,7 @@ jobs:
         run: echo "🖥️ The workflow is now ready to test your code on the runner."
   job3:
     name: job3
-    needs: job2
+    needs: job1
     runs-on: ubuntu-latest
     steps:
       - name: run multiple commands
@@ -31,7 +31,7 @@ jobs:
 
   job4:
     name: job4
-    needs: [job3, job2]
+    needs: [job1, job2, job3]
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository code
