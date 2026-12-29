@@ -12,6 +12,8 @@ env:
   ENV_TYPE: DEV
   APP_USER: Graciano
   PORT: 80
+  ACCESS_TOKEN: ${{secrets.ACCESS_TOKEN}}
+ 
 
 jobs:
   # FASE 1: Extração e Carga (Extract & Load)
