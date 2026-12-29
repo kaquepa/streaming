@@ -1,10 +1,10 @@
 name: streaming-runner
-on: 
-  #push
-   schedule:
-     - cron: '*/5 * * * *'  
-   workflow_dispatch: 
-     push:
+on:
+  # push:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
 jobs:
   job1:
     name: job1
@@ -33,5 +33,3 @@ jobs:
     steps:
       - name: The job failed
         run: echo "O job1 falhou! A executar plano B..."
-
-  
