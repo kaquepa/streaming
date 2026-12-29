@@ -21,7 +21,7 @@ jobs:
         run: echo "🖥️ The workflow is now ready to test your code on the runner."
   job3:
     name: job3
-    needs: job1
+    needs: job2
     runs-on: ubuntu-latest
     steps:
       - name: run multiple commands
@@ -29,4 +29,12 @@ jobs:
             echo "The first command to run"
             echo "The second command to run"
             ls -la
+
+  job4:
+    name: job4
+    needs: [job3, job2]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository code
+        run: echo "💡 The ${{ github.repository }} repository has been cloned to the runner."
      
