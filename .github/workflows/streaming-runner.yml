@@ -14,7 +14,9 @@ jobs:
 
   job2:
     name: job2
+    needs: job1
     runs-on: self-hosted
-    steps:
+    steps: 
       - name: workflow
         run: echo "🖥️ The workflow is now ready to test your code on the runner."
+     
