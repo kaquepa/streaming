@@ -1,13 +1,126 @@
-name: CI-CD Pipeline de dados
-on:
-  push:
-    branches: [dev]
-  pull_request:
-    branches: [main]
+name: streaming-data-pipeline
+on: push
+  # schedule:
+  #   - cron: '*/5 * * * *'
+  # workflow_dispatch:
+
+env:
+  NODE_OPTIONS: "--no-deprecation"
+
 jobs:
-  teste:
+  # FASE 1: Extração e Carga (Extract & Load)
+  extract_load:
+    name: 1. Extrair e Carregar Dados
     runs-on: self-hosted
     steps:
-      - run: echo "Olá, estou a correr no meu runner usando self hosted runner, usando o dev account"
-      - run: whoami && uname -a
+      - name: Descarregar código do repositório
+        uses: actions/checkout@v7
 
+      - name: Configurar Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Criar ficheiro de dados de teste
+        run: |
+          mkdir -p data
+          python - << 'EOF'
+          import csv, random
+          from datetime import datetime, timedelta
+
+          produtos = [
+              ("Portátil Pro 15", 1250.00),
+              ("Monitor 27 4K", 349.90),
+              ("Teclado Mecânico", 89.50),
+              ("Rato Sem Fios", 45.00),
+              ("Headset Noise Cancelling", 199.00)
+          ]
+          cidades = ["Porto", "Lisboa", "Aveiro", "Braga", "Coimbra", "Faro"]
+          
+          with open("data/vendas_brutas.csv", "w", newline="", encoding="utf-8") as f:
+              writer = csv.writer(f)
+              writer.writerow(["id_venda", "data", "cidade", "produto", "quantidade", "preco_unitario"])
+              
+              base_date = datetime.now()
+              for i in range(1, 51):
+                  prod, preco = random.choice(produtos)
+                  cidade = random.choice(cidades)
+                  qtd = random.randint(1, 5)
+                  data_venda = (base_date - timedelta(days=random.randint(0, 7))).strftime("%Y-%m-%d %H:%M:%S")
+                  writer.writerow([f"VND-{1000+i}", data_venda, cidade, prod, qtd, preco])
+          
+          print("✅ 50 registos de vendas gerados com sucesso!")
+          EOF
+
+      - name: Guardar ficheiro bruto como Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: dados-vendas-brutas
+          path: data/vendas_brutas.csv
+          if-no-files-found: warn
+          retention-days: 15
+          compression-level: 3
+          overwrite: true
+
+  # FASE 2: Transformação e Qualidade (IF Sucesso)
+  transform_and_validate:
+    name: 2. Transformar e Validar Dados
+    needs: extract_load
+    if: ${{ needs.extract_load.result == 'success' }}
+    runs-on: self-hosted
+    steps:
+      - name: Descarregar código do repositório
+        uses: actions/checkout@v7
+
+      - name: Configurar Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Obter Artifact da Fase 1
+        uses: actions/download-artifact@v7
+        with:
+          name: dados-vendas-brutas
+          path: data
+
+      - name: Transformar dados e gerar relatório final
+        run: |
+          python - << 'EOF'
+          import csv
+          from collections import defaultdict
+
+          totais = defaultdict(float)
+          total_geral = 0.0
+
+          with open("data/vendas_brutas.csv", "r", encoding="utf-8") as f:
+              for row in csv.DictReader(f):
+                  valor = int(row["quantidade"]) * float(row["preco_unitario"])
+                  totais[row["cidade"]] += valor
+                  total_geral += valor
+
+          print(f"💰 Faturação Total: {total_geral:.2f} €\n")
+          with open("data/relatorio_final.csv", "w", newline="", encoding="utf-8") as out:
+              writer = csv.writer(out)
+              writer.writerow(["cidade", "faturacao_eur"])
+              for cidade, valor in sorted(totais.items(), key=lambda x: x[1], reverse=True):
+                  writer.writerow([cidade, round(valor, 2)])
+                  print(f"📍 {cidade}: {valor:.2f} €")
+          EOF
+
+      - name: Guardar Relatório Final como Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: relatorio-vendas-final
+          path: data/relatorio_final.csv
+          retention-days: 15
+          overwrite: true
+
+  # FASE 3: Alerta de Falha (ELSE Falha)
+  alert_failure:
+    name: 3. Notificar Falha no Pipeline
+    needs: extract_load
+    if: ${{ needs.extract_load.result == 'failure' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enviar alerta para Slack / Discord / Teams
+        run: echo "🚨 Falha no pipeline! A enviar notificação para Discord/Teams..."
