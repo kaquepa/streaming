@@ -1,5 +1,10 @@
 name: streaming-runner
-on: push
+on: 
+  #push
+   schedule:
+     - cron: '*/5 * * * *'  
+   workflow_dispatch: 
+     push:
 jobs:
   job1:
     name: job1
@@ -29,17 +34,4 @@ jobs:
       - name: The job failed
         run: echo "O job1 falhou! A executar plano B..."
 
-  # Corre no final, independentemente de qual caminho (job2 ou job3) foi escolhido
-  job4:
-    name: job4
-    needs: [job2, job3]
-    if: ${{ !cancelled() }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Check out repository code
-        run: echo "💡 The ${{ github.repository }} repository has been cloned to the runner."
-      - name: Passo 1 (Força erro para testar)
-        run: exit 1
-      - name: Passo 2 (Apanha o erro do Passo 1)
-        if: ${{ failure() }}
-        run: echo "Isto VAI aparecer porque apanhou o erro do Passo 1!"
+  
