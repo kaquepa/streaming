@@ -3,6 +3,8 @@ on: push
   # schedule:
   #   - cron: '*/5 * * * *'
   # workflow_dispatch:
+env:
+  NODE_OPTIONS: "--no-deprecation"
 
 jobs:
   # FASE 1: Extração e Carga (Extract & Load)
@@ -11,10 +13,10 @@ jobs:
     runs-on: self-hosted
     steps:
       - name: Descarregar código do repositório
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Configurar Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
@@ -50,7 +52,7 @@ jobs:
           EOF
 
       - name: Guardar ficheiro como Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: my-artifact
           path: data/vendas_brutas.csv
@@ -70,7 +72,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Obter Artifact da Fase 1
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v7
         with:
           name: my-artifact
           path: data
