@@ -15,6 +15,36 @@ jobs:
     steps:
       - name: Descarregar código do repositório
         uses: actions/checkout@v5.0.0
+      - name: Criar ficheiro de dados de teste
+        run: |
+          mkdir -p data
+          python - << 'EOF'
+          import csv, random
+          from datetime import datetime, timedelta
+
+          produtos = [
+              ("Portátil Pro 15", 1250.00),
+              ("Monitor 27 4K", 349.90),
+              ("Teclado Mecânico", 89.50),
+              ("Rato Sem Fios", 45.00),
+              ("Headset Noise Cancelling", 199.00)
+          ]
+          cidades = ["Porto", "Lisboa", "Aveiro", "Braga", "Coimbra", "Faro"]
+          
+          with open("data/vendas_brutas.csv", "w", newline="", encoding="utf-8") as f:
+              writer = csv.writer(f)
+              writer.writerow(["id_venda", "data", "cidade", "produto", "quantidade", "preco_unitario"])
+              
+              base_date = datetime.now()
+              for i in range(1, 51): # Gera 50 vendas
+                  prod, preco = random.choice(produtos)
+                  cidade = random.choice(cidades)
+                  qtd = random.randint(1, 5)
+                  data_venda = (base_date - timedelta(days=random.randint(0, 7))).strftime("%Y-%m-%d %H:%M:%S")
+                  writer.writerow([f"VND-{1000+i}", data_venda, cidade, prod, qtd, preco])
+          
+          print("✅ 50 registos de vendas gerados com sucesso!")
+          EOF
 
       - name: Configurar Python
         uses: actions/setup-python@v5
@@ -52,3 +82,16 @@ jobs:
     steps:
       - name: Enviar alerta para Slack / Discord / Teams
         run: echo " send notification into Discord/teams"
+
+   upload_data:
+     name: 4. upload data 
+     uses: actions/upload-artifact@v7
+     with:
+       name: my-artifact
+       path: data/vendas_brutas.csv
+       if-no-files-found: warn
+       retention-days: 15
+       compression-level: 3
+       overwrite: true
+       archive: false
+  
