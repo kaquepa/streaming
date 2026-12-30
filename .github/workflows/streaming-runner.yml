@@ -4,196 +4,126 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
-  # schedule:
-  #   - cron: '*/5 * * * *'
-  # workflow_dispatch:
 
 env:
   NODE_OPTIONS: "--no-deprecation"
-  ENV_TYPE: DEV
-  APP_USER: Graciano
-  PORT: 80
 
 jobs:
-  # FASE 1: Extração e Carga (Extract & Load)
-  extract_load:
-    name: 1. Extrair e Carregar Dados
+  # FASE 1: Qualidade de Código e Testes Unitários (CI)
+  code_quality_and_tests:
+    name: 1. Lint & Testes Unitários (Pytest)
     runs-on: self-hosted
     steps:
-      - name: Descarregar código do repositório
+      - name: Descarregar código
         uses: actions/checkout@v7
 
       - name: Configurar Python
         uses: actions/setup-python@v7
         with:
           python-version: '3.12'
+          cache: 'pip'
 
-      - name: Criar ficheiro de dados de teste
-        run: |
-          mkdir -p data
-          python - << 'EOF'
-          import csv, random
-          from datetime import datetime, timedelta
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
 
-          produtos = [
-              ("Portátil Pro 15", 1250.00),
-              ("Monitor 27 4K", 349.90),
-              ("Teclado Mecânico", 89.50),
-              ("Rato Sem Fios", 45.00),
-              ("Headset Noise Cancelling", 199.00)
-          ]
-          cidades = ["Porto", "Lisboa", "Aveiro", "Braga", "Coimbra", "Faro"]
-          
-          with open("data/vendas_brutas.csv", "w", newline="", encoding="utf-8") as f:
-              writer = csv.writer(f)
-              writer.writerow(["id_venda", "data", "cidade", "produto", "quantidade", "preco_unitario"])
-              
-              base_date = datetime.now()
-              for i in range(1, 51):
-                  prod, preco = random.choice(produtos)
-                  cidade = random.choice(cidades)
-                  qtd = random.randint(1, 5)
-                  data_venda = (base_date - timedelta(days=random.randint(0, 7))).strftime("%Y-%m-%d %H:%M:%S")
-                  writer.writerow([f"VND-{1000+i}", data_venda, cidade, prod, qtd, preco])
-          
-          print("✅ 50 registos de vendas gerados com sucesso!")
-          EOF
+      - name: Verificar estilo e erros de código (Ruff)
+        run: ruff check src/ tests/
 
-      - name: Guardar ficheiro como Artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: my-artifact
-          path: data/vendas_brutas.csv
-          if-no-files-found: warn
-          retention-days: 15
-          compression-level: 3
-          overwrite: true
+      - name: Executar testes unitários (Pytest)
+        run: pytest -v
 
-  # FASE 2: Transformação e Qualidade (IF Sucesso)
-  transform_and_validate:
-    name: 2. Transformar e Validar Dados
-    needs: extract_load
-    if: ${{ needs.extract_load.result == 'success' }}
+  # FASE 2: Extração e Transformação (ETL)
+  extract_and_transform:
+    name: 2. Extrair e Transformar Dados
+    needs: code_quality_and_tests
     runs-on: self-hosted
     steps:
-      - name: Descarregar código do repositório
+      - name: Descarregar código
         uses: actions/checkout@v7
 
-      - name: Obter Artifact da Fase 1
-        uses: actions/download-artifact@v7
+      - name: Configurar Python
+        uses: actions/setup-python@v7
         with:
-          name: my-artifact
-          path: data
+          python-version: '3.12'
+          cache: 'pip'
 
-      - name: Verificar e ler dados recebidos
-        run: |
-          echo "Ficheiros na pasta data:"
-          ls -la data
-          head -n 5 data/vendas_brutas.csv
-          echo "ENV_TYPE: $ENV_TYPE, APP_USER: $APP_USER"
+      - name: Extrair vendas simuladas
+        run: python src/extract.py
 
-  # FASE 3: Alerta de Falha (ELSE Falha)
-  alert_failure:
-    name: 3. Notificar Falha no Pipeline
-    needs: extract_load
-    if: ${{ needs.extract_load.result == 'failure' }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Enviar alerta para Slack / Discord / Teams
-        run: echo "🚨 Falha no pipeline! A enviar notificação para Discord/Teams..."
+      - name: Transformar e gerar relatório
+        run: python src/transform.py
 
-  # FASE 4A: Deploy em Staging (Apenas em Pull Requests após validação)
-  staging:
-    name: 4. Deploy em Staging
-    needs: transform_and_validate
-    if: ${{ needs.transform_and_validate.result == 'success' && github.event_name == 'pull_request' }}
+      - name: Guardar dados como Artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: pacote-vendas
+          path: data/*.csv
+          retention-days: 15
+
+  # FASE 3A: Carga em Staging (Pull Requests)
+  load_staging:
+    name: 3. Carga PostgreSQL (Staging)
+    needs: extract_and_transform
+    if: ${{ github.event_name == 'pull_request' }}
     environment: staging
     runs-on: self-hosted
     steps:
-      - name: Configurar Python e dependências
+      - name: Descarregar código
+        uses: actions/checkout@v7
+
+      - name: Configurar Python
         uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: pip install asyncpg
+          cache: 'pip'
 
-      - name: Correr script com dados de Staging
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      - name: Obter dados do Artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: pacote-vendas
+          path: data
+
+      - name: Gravar dados no PostgreSQL (Staging)
         env:
           HOST: ${{ vars.HOST }}
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
           POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
-        run: |
-          echo "A ligar ao Servidor em STAGING..."
-          python - << 'EOF'
-          import os
-          import asyncio
-          import asyncpg
+        run: python src/load.py
 
-          async def main():
-              conn = await asyncpg.connect(
-                  user=os.environ.get("POSTGRES_USER"),
-                  password=os.environ.get("POSTGRES_PASSWORD"),
-                  database=os.environ.get("POSTGRES_DB"),
-                  host=os.environ.get("HOST"),
-                  port=5432
-              )
-              try:
-                  version = await conn.fetchval("SELECT version();")
-                  print(version)
-
-                  rows = await conn.fetch("SELECT * FROM vendas.customers limit 5;")
-                  for row in rows:
-                      print(dict(row))
-              finally:
-                  await conn.close()
-
-          asyncio.run(main())
-          EOF
-
-  # FASE 4B: Deploy em Production (Apenas após Merge na main)
-  production:
-    name: 4. Deploy em Production
-    needs: transform_and_validate
-    if: ${{ needs.transform_and_validate.result == 'success' && github.event_name == 'push' }}
+  # FASE 3B: Carga em Production (Push/Merge na main)
+  load_production:
+    name: 3. Carga PostgreSQL (Production)
+    needs: extract_and_transform
+    if: ${{ github.event_name == 'push' }}
     environment: production
     runs-on: self-hosted
     steps:
-      - name: Configurar Python e dependências
+      - name: Descarregar código
+        uses: actions/checkout@v7
+
+      - name: Configurar Python
         uses: actions/setup-python@v7
         with:
           python-version: '3.12'
-      - run: pip install asyncpg
+          cache: 'pip'
 
-      - name: Correr script com dados de Production
+      - name: Instalar dependências
+        run: pip install -r requirements.txt
+
+      - name: Obter dados do Artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: pacote-vendas
+          path: data
+
+      - name: Gravar dados no PostgreSQL (Production)
         env:
           HOST: ${{ vars.HOST }}
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
           POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
           POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
-        run: |
-          echo "A ligar ao Servidor em PRD..."
-          python - << 'EOF'
-          import os
-          import asyncio
-          import asyncpg
-
-          async def main():
-              conn = await asyncpg.connect(
-                  user=os.environ.get("POSTGRES_USER"),
-                  password=os.environ.get("POSTGRES_PASSWORD"),
-                  database=os.environ.get("POSTGRES_DB"),
-                  host=os.environ.get("HOST"),
-                  port=5432
-              )
-              try:
-                  version = await conn.fetchval("SELECT version();")
-                  print(version)
-
-                  rows = await conn.fetch("SELECT * FROM vendas.products;")
-                  for row in rows:
-                      print(dict(row))
-              finally:
-                  await conn.close()
-
-          asyncio.run(main())
-          EOF
+        run: python src/load.py
