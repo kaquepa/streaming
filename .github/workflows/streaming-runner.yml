@@ -100,3 +100,87 @@ jobs:
     steps:
       - name: Enviar alerta para Slack / Discord / Teams
         run: echo "🚨 Falha no pipeline! A enviar notificação para Discord/Teams..."
+
+  staging:
+    name: staging
+    if: ${{ github.event_name == 'pull_request' }}
+    environment: staging
+    runs-on: self-hosted
+    steps:
+      - name: Correr script com dados de Staging
+        env:
+          HOST: ${{ vars.HOST }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+        run: |
+          echo "A ligar ao Servidor ..."
+          python - << 'EOF'
+          import os
+          import asyncio
+          import asyncpg
+
+          async def main():
+              conn = await asyncpg.connect(
+                  user=os.environ.get("POSTGRES_USER"),
+                  password=os.environ.get("POSTGRES_PASSWORD"),
+                  database=os.environ.get("POSTGRES_DB"),
+                  host=os.environ.get("HOST"),
+                  port=5432
+              )
+              try:
+                  version = await conn.fetchval("SELECT version();")
+                  print(version)
+                  rows = await conn.execute(" select * from vendas.customers;" )
+                  for row in rows:
+                      print(dict(row))
+              finally:
+                  await conn.close()
+
+          asyncio.run(main())
+          EOF
+
+        
+            
+  
+  production:
+    name: production
+    if: ${{ github.event_name == 'push' }}
+    environment: production
+    runs-on: self-hosted
+    steps:
+      - name: Correr script com dados de producao
+        env:
+          HOST: ${{ vars.HOST }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+        run: |
+          echo "A ligar ao Servidor ..."
+          python - << 'EOF'
+          import os
+          import asyncio
+          import asyncpg
+
+          async def main():
+              conn = await asyncpg.connect(
+                  user=os.environ.get("POSTGRES_USER"),
+                  password=os.environ.get("POSTGRES_PASSWORD"),
+                  database=os.environ.get("POSTGRES_DB"),
+                  host=os.environ.get("HOST"),
+                  port=5432
+              )
+              try:
+                  version = await conn.fetchval("SELECT version();")
+                  print(version)
+                  rows = await conn.execute(" select * from vendas.products;" )
+                  for row in rows:
+                      print(dict(row))
+              finally:
+                  await conn.close()
+
+          asyncio.run(main())
+          EOF
+
+ 
+            
