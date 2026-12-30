@@ -34,3 +34,7 @@ def gerar_relatorio(
 
 if __name__ == "__main__":
     gerar_relatorio()
+
+
+
+

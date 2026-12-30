@@ -1,5 +1,0 @@
-name: CI / CD Pipeline de dados 
-on: workflow
-runs-on: [self-hosted runner]
-    jobs: 
-    pass 
