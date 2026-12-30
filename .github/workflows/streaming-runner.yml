@@ -141,7 +141,7 @@ jobs:
                   version = await conn.fetchval("SELECT version();")
                   print(version)
 
-                  rows = await conn.fetch("SELECT * FROM vendas.customers;")
+                  rows = await conn.fetch("SELECT * FROM vendas.customers limit 5;")
                   for row in rows:
                       print(dict(row))
               finally:
